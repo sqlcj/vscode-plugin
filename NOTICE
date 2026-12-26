@@ -1,0 +1,10 @@
+sqlcj for Visual Studio Code
+
+This extension contains the sqlcj language server as
+server/sqlcj-language-server.jar. The JAR holds its own licenses and notices.
+
+The language server includes LSP4J 1.0.0 under the Eclipse Public License 2.0
+(https://www.eclipse.org/legal/epl-2.0). Its source code is available at
+https://github.com/eclipse-lsp4j/lsp4j.
+
+The npm libraries of this extension keep their own licenses in node_modules.

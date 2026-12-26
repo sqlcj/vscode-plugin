@@ -1,0 +1,8 @@
+version: "1"
+sql:
+  - name: User
+    schema: db/schema.sql
+    queries: db/users.sql
+java:
+  package: com.example.app.db
+  out: target/generated-sources/sqlcj

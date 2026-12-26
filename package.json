@@ -1,0 +1,74 @@
+{
+  "name": "sqlcj",
+  "displayName": "sqlcj",
+  "description": "Shows the errors sqlcj finds in your PostgreSQL queries and schema while you type.",
+  "version": "0.1.0",
+  "publisher": "sqlcj",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sqlcj/vscode-plugin"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "main": "./out/src/extension.js",
+  "files": [
+    "out/src/**/*.js",
+    "server/sqlcj-language-server.jar",
+    "LICENSE",
+    "NOTICE",
+    "node_modules/**"
+  ],
+  "activationEvents": [
+    "workspaceContains:sqlcj.yaml",
+    "workspaceContains:sqlcj.yml",
+    "workspaceContains:**/sqlcj.yaml",
+    "workspaceContains:**/sqlcj.yml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "sqlcj starts a Java program that reads the files of the workspace."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "configuration": {
+      "title": "sqlcj",
+      "properties": {
+        "sqlcj.java.home": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The absolute path of the home directory of a Java 17 or later. When it is empty, sqlcj looks in `JAVA_HOME` and then in `PATH`. Reload the window after a change."
+        },
+        "sqlcj.server.jar": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The absolute path of a sqlcj language server JAR to use instead of the one in the extension. Reload the window after a change."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package",
+    "test": "npm run package && node --test out/test/java.test.js && xvfb-run -a node out/test/run.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "7.1.2"
+  }
+}
