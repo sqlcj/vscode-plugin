@@ -1,6 +1,5 @@
 import * as assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { findJava } from '../src/java';
@@ -10,7 +9,9 @@ let directory: string;
 let logged: string[];
 
 beforeEach(() => {
-    directory = mkdtempSync(path.join(tmpdir(), 'sqlcj-java-'));
+    // Not the system's temporary directory, which Windows can have on another drive. No relative path
+    // leads there.
+    directory = mkdtempSync(path.join(__dirname, 'java-'));
     logged = [];
 });
 
