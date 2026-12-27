@@ -66,6 +66,21 @@ function isClean(document: TextDocument): boolean {
 
 /** The language servers this extension host has started. */
 function servers(): number[] {
+    if (process.platform === 'win32') {
+        const query =
+            `ParentProcessId = ${process.pid} AND Name = 'java.exe' ` +
+            "AND CommandLine LIKE '%sqlcj-language-server.jar%'";
+
+        return execFileSync(
+            'powershell',
+            ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "${query}").ProcessId`],
+            { encoding: 'utf8' },
+        )
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(Number);
+    }
+
     try {
         return execFileSync('pgrep', ['-P', String(process.pid), '-f', 'sqlcj-language-server.jar'], {
             encoding: 'utf8',

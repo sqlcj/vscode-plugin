@@ -1,10 +1,11 @@
 {
   "name": "sqlcj",
   "displayName": "sqlcj",
-  "description": "Shows the errors sqlcj finds in your PostgreSQL queries and schema while you type.",
+  "description": "Shows the errors sqlcj finds in your PostgreSQL queries and schema while you type, and navigates between a query and its generated Java method.",
   "version": "0.1.0",
   "publisher": "sqlcj",
   "license": "Apache-2.0",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/sqlcj/vscode-plugin"
@@ -19,6 +20,7 @@
   "files": [
     "out/src/**/*.js",
     "server/sqlcj-language-server.jar",
+    "icon.png",
     "LICENSE",
     "NOTICE",
     "node_modules/**"
@@ -59,7 +61,9 @@
     "compile": "tsc",
     "vscode:prepublish": "npm run compile",
     "package": "vsce package",
-    "test": "npm run package && node --test out/test/java.test.js && xvfb-run -a node out/test/run.js"
+    "test": "npm run package && npm run test:java && xvfb-run -a npm run test:vscode",
+    "test:java": "node --test out/test/java.test.js",
+    "test:vscode": "node out/test/run.js"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"

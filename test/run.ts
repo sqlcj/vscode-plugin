@@ -1,10 +1,20 @@
 import { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath, runTests } from '@vscode/test-electron';
-import { execFile } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFile, execFileSync } from 'node:child_process';
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { Writable } from 'node:stream';
 import { promisify } from 'node:util';
+import { createJava } from './fakeJava';
 
 const root = path.join(__dirname, '..', '..');
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -51,6 +61,21 @@ const starts: Start[] = [
         name: 'brokenServer',
         prepare: (_, fake) => ({ 'sqlcj.server.jar': fake.settings['sqlcj.server.jar'] }),
     },
+    {
+        name: 'navigation',
+        prepare: workspace => {
+            // The JAR in the package holds the compiler's command line too.
+            execFileSync('java', [
+                '-cp',
+                path.join(root, 'server', 'sqlcj-language-server.jar'),
+                'org.sqlcj.Main',
+                'generate',
+                '--config',
+                path.join(workspace, 'sqlcj.yaml'),
+            ]);
+            return {};
+        },
+    },
 ];
 
 function createFake(directory: string): Fake {
@@ -58,12 +83,7 @@ function createFake(directory: string): Fake {
     const jar = path.join(directory, 'corrupt.jar');
     const trace = path.join(directory, 'trace');
 
-    mkdirSync(path.join(home, 'bin'), { recursive: true });
-    writeFileSync(
-        path.join(home, 'bin', 'java'),
-        `#!/bin/sh\ntouch '${trace}'\necho "    java.specification.version = 17" >&2\n`,
-        { mode: 0o755 },
-    );
+    createJava(home, '17', trace);
     writeFileSync(jar, 'not a JAR');
 
     return { settings: { 'sqlcj.java.home': home, 'sqlcj.server.jar': jar }, trace };
@@ -75,11 +95,12 @@ async function run(start: Start, executable: string, directory: string): Promise
     const stub = path.join(directory, 'stub');
     // Whatever its directories are, VS Code adapts .vscode/argv.json in the home directory to the
     // telemetry setting.
-    const env = { HOME: path.join(directory, 'home') };
+    const home = path.join(directory, 'home');
+    const env = { HOME: home, USERPROFILE: home };
     const fake = createFake(path.join(directory, 'fake'));
 
     cpSync(path.join(root, 'sample'), workspace, { recursive: true });
-    mkdirSync(env.HOME);
+    mkdirSync(home);
     mkdirSync(path.join(data, 'User'), { recursive: true });
     writeFileSync(
         path.join(data, 'User', 'settings.json'),
@@ -103,8 +124,12 @@ async function run(start: Start, executable: string, directory: string): Promise
     const profile = [`--user-data-dir=${data}`, `--extensions-dir=${path.join(directory, 'extensions')}`];
     const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(executable, { reuseMachineInstall: true });
 
-    await promisify(execFile)(cli, [...cliArgs, ...profile, '--install-extension', vsix], {
+    // On Windows the command line of VS Code is a batch file, which only a shell can run.
+    const shell = process.platform === 'win32';
+
+    await promisify(execFile)(shell ? `"${cli}"` : cli, [...cliArgs, ...profile, '--install-extension', vsix], {
         env: { ...process.env, ...env },
+        shell,
     });
 
     const printed: Buffer[] = [];
@@ -121,7 +146,7 @@ async function run(start: Start, executable: string, directory: string): Promise
             extensionDevelopmentPath: stub,
             extensionTestsPath: path.join(__dirname, 'vscode', `${start.name}.js`),
             extensionTestsEnv: { ...env, SQLCJ_TEST_DATA: data },
-            launchArgs: [workspace, ...profile, '--ozone-platform=x11'],
+            launchArgs: [workspace, ...profile, ...(process.platform === 'linux' ? ['--ozone-platform=x11'] : [])],
             enableWorkspaceTrust: start.trust,
             stdout: output,
             stderr: output,
@@ -151,13 +176,25 @@ async function main(): Promise<void> {
             cachePath: path.join(root, '.vscode-test'),
         }));
 
-    // Short, because VS Code creates a socket in it, and the path of a socket is limited.
-    const directory = mkdtempSync(path.join(tmpdir(), 'sqlcj-'));
+    // Short, because VS Code creates a socket in it, and the path of a socket is limited. The one
+    // that macOS gives is too long. The real path, because VS Code and the tests compare paths.
+    const temporary = realpathSync.native(process.platform === 'darwin' ? '/tmp' : tmpdir());
+    const directory = mkdtempSync(path.join(temporary, 'sqlcj-'));
 
     try {
-        const results = await Promise.allSettled(
-            starts.map(start => run(start, executable, path.join(directory, start.name))),
-        );
+        const results: PromiseSettledResult<void>[] = [];
+        // Five at once are too many for a small machine.
+        const atOnce = availableParallelism() < 8 ? 1 : starts.length;
+
+        for (let first = 0; first < starts.length; first += atOnce) {
+            const group = starts.slice(first, first + atOnce);
+
+            results.push(
+                ...(await Promise.allSettled(
+                    group.map(start => run(start, executable, path.join(directory, start.name))),
+                )),
+            );
+        }
 
         results.forEach((result, index) => {
             const passed = result.status === 'fulfilled';

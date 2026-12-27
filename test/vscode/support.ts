@@ -19,10 +19,10 @@ export function pause(milliseconds: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
-export async function waitUntil(what: string, condition: () => boolean): Promise<void> {
+export async function waitUntil(what: string, condition: () => boolean | Promise<boolean>): Promise<void> {
     const end = Date.now() + 30_000;
 
-    while (!condition()) {
+    while (!(await condition())) {
         if (Date.now() > end) {
             throw new Error(`Waited in vain until ${what}`);
         }
