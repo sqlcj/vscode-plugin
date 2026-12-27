@@ -1,7 +1,7 @@
 {
   "name": "sqlcj",
   "displayName": "sqlcj",
-  "description": "Shows the errors sqlcj finds in your PostgreSQL queries and schema while you type, and navigates between a query and its generated Java method.",
+  "description": "See SQL errors while you type, and jump between a PostgreSQL query and its generated Java method.",
   "version": "0.1.0",
   "publisher": "sqlcj",
   "license": "Apache-2.0",
@@ -10,9 +10,27 @@
     "type": "git",
     "url": "https://github.com/sqlcj/vscode-plugin"
   },
+  "homepage": "https://sqlcj.org",
+  "bugs": {
+    "url": "https://github.com/sqlcj/vscode-plugin/issues"
+  },
+  "qna": "https://github.com/sqlcj/vscode-plugin/issues",
   "categories": [
-    "Linters"
+    "Linters",
+    "Programming Languages"
   ],
+  "keywords": [
+    "sql",
+    "postgresql",
+    "java",
+    "jdbc",
+    "code generator",
+    "type-safe"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.91.0"
   },
@@ -21,6 +39,7 @@
     "out/src/**/*.js",
     "server/sqlcj-language-server.jar",
     "icon.png",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE",
     "node_modules/**"
