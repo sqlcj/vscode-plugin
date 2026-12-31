@@ -2,7 +2,7 @@
   "name": "sqlcj",
   "displayName": "sqlcj",
   "description": "See SQL errors while you type, and jump between a PostgreSQL query and its generated Java method.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "sqlcj",
   "license": "Apache-2.0",
   "icon": "icon.png",
