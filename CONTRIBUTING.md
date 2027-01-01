@@ -56,7 +56,7 @@ npm run package
 profile=$(mktemp -d)
 cp -r sample "$profile/sample"
 java -cp server/sqlcj-language-server.jar org.sqlcj.Main generate --config "$profile/sample/sqlcj.yaml"
-HOME="$profile" code --user-data-dir "$profile/data" --extensions-dir "$profile/extensions" --install-extension sqlcj-0.1.1.vsix
+HOME="$profile" code --user-data-dir "$profile/data" --extensions-dir "$profile/extensions" --install-extension sqlcj-0.1.2.vsix
 HOME="$profile" code --user-data-dir "$profile/data" --extensions-dir "$profile/extensions" "$profile/sample"
 ```
 
