@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+- Contains sqlcj 0.3.0. Its [changelog](https://github.com/sqlcj/sqlcj/blob/master/CHANGELOG.md)
+  lists what changed.
+- Accepts a write inside `WITH`, such as `WITH archived AS (DELETE FROM users ...)`.
+  Before, it was marked as an error.
+- Says what to write instead of `VALUES` inside `WITH`, and of `old` and `new` in
+  `RETURNING`.
+
 ## 0.1.1
 
 - Contains sqlcj 0.2.0. Its [changelog](https://github.com/sqlcj/sqlcj/blob/master/CHANGELOG.md)
